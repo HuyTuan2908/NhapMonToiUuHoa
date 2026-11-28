@@ -1,0 +1,40 @@
+
+================================================================================================================================
+Phương pháp                    #seed  Score mean±std     median [IQR]   Latency  %khả thi trial best   eval→ngưỡng runtime(s)
+--------------------------------------------------------------------------------------------------------------------------------
+Random Search                     10   0.5819±0.0029  0.5818 [0.0019]    9.35ms     100%        8.2   11.0 (2/10)       25.4
+TPE (Bayesian)                    10   0.5840±0.0027  0.5836 [0.0018]   10.41ms     100%        7.5    5.6 (7/10)       23.6
+TPE không ràng buộc (ablation)    10   0.5840±0.0027  0.5836 [0.0018]   10.49ms      99%        7.5    5.6 (7/10)       24.0
+================================================================================================================================
+Ngưỡng hội tụ = 0.5825 (trung vị best các seed); 'eval→ngưỡng' = số evaluation trung bình để lần đầu đạt ngưỡng (số seed đạt / tổng seed). std dùng ddof=1 (độ lệch chuẩn mẫu).
+Kiểm định Mann-Whitney U (2 phía), TPE (Bayesian) vs Random Search, mỗi seed là một quan sát:
+  Score tốt nhất  : tpe 0.5840 vs random 0.5819, p = 0.0640 -> CHƯA đủ bằng chứng khác biệt
+  % trial khả thi : hai nhóm giống hệt nhau -> không có khác biệt
+  trial đạt best  : tpe 7.5000 vs random 8.2000, p = 0.8182 -> CHƯA đủ bằng chứng khác biệt
+Kiểm định Mann-Whitney U (2 phía), TPE (Bayesian) vs TPE không ràng buộc (ablation), mỗi seed là một quan sát:
+  Score tốt nhất  : tpe 0.5840 vs tpe_nocons 0.5840, p = 1.0000 -> CHƯA đủ bằng chứng khác biệt
+  % trial khả thi : tpe 1.0000 vs tpe_nocons 0.9917, p = 0.3681 -> CHƯA đủ bằng chứng khác biệt
+  trial đạt best  : tpe 7.5000 vs tpe_nocons 7.5000, p = 1.0000 -> CHƯA đủ bằng chứng khác biệt
+
+--- GIẢI THÍCH NGHIỆM (gộp tất cả phương pháp) ---
+Đã đánh giá 360 cấu hình, 359 khả thi (100%) với ngưỡng latency <= 20.0 ms/mẫu.
+NGHIỆM: n_estimators=250, max_depth=27, min_samples_split=4
+  F1-macro_CV (mục tiêu) = 0.5888 ± 0.0168 | Accuracy = 0.8555 | F1-macro = 0.5888 | Balanced-Acc = 0.5725 | latency = 13.26 ms/mẫu
+1) Vì sao nghiệm này tốt?
+   - Có F1-macro_CV cao nhất trong số các cấu hình THỎA ràng buộc latency (cấu hình vi phạm không bao giờ được chọn).
+   - Có 178 cấu hình nằm trong ±1 độ lệch chuẩn CV của nghiệm -> khác biệt nhỏ hơn nhiễu CV; nếu cần nhanh hơn, có thể chọn cấu hình nhanh nhất trong nhóm này:
+     n=51, d=20, s=13 -> f1_macro=0.5807, lat=2.87 ms
+2) Ràng buộc nào active?
+   - Latency: KHÔNG active (slack = 6.74 ms = 34% ngưỡng).
+     Ràng buộc đã loại 0% cấu hình đã thử, nhưng KHÔNG binding: không cấu hình vi phạm nào có F1-macro_CV cao hơn nghiệm -> bỏ ràng buộc cũng không cho nghiệm tốt hơn (trong các điểm đã thử).
+   - Không có cận miền nào active (nghiệm nằm bên trong miền tìm kiếm).
+   - Ngân sách B: luôn active (dừng khi đủ B lần đánh giá).
+
+--- SO VỚI BASELINE KHÔNG TỐI ƯU: RandomForest mặc định (n=100, max_depth=None, s=2) ---
+(Tham chiếu: đoán toàn bộ là lớp đa số -> Accuracy = 0.8468, F1-macro ≈ 0.4585, Balanced-Acc = 0.5000)
+Baseline : Accuracy=0.8462, F1-macro=0.5660, Balanced-Acc=0.5569
+Baseline : F1-macro_CV=0.5660 ± 0.0194, latency=5.53 ms, khả thi
+Tối ưu   : F1-macro_CV=0.5888 ± 0.0168, latency=13.26 ms
+=> Chênh f1_macro +0.0229 (so với std CV ≈ 0.017); latency CHẬM hơn x2.4 (đổi tốc độ lấy chất lượng)
+
+Đã lưu hình: results\ablation/ablation_convergence.png, _tradeoff.png, _search_space.png, _boxplot.png

@@ -1,0 +1,38 @@
+
+================================================================================================================================
+Phương pháp                    #seed  Score mean±std     median [IQR]   Latency  %khả thi trial best   eval→ngưỡng runtime(s)
+--------------------------------------------------------------------------------------------------------------------------------
+Grid Search                        1   0.5823±0.0000  0.5823 [0.0000]   15.73ms     100%       15.0    15.0 (1/1)       35.2
+Random Search                     10   0.5826±0.0023  0.5819 [0.0019]   10.48ms     100%       10.3   11.2 (4/10)       37.7
+TPE (Bayesian)                    10   0.5859±0.0029  0.5848 [0.0052]   10.45ms      99%       10.9    7.3 (9/10)       38.0
+================================================================================================================================
+Ngưỡng hội tụ = 0.5823 (Score Grid đạt sau cả ngân sách); 'eval→ngưỡng' = số evaluation trung bình để lần đầu đạt ngưỡng (số seed đạt / tổng seed). std dùng ddof=1 (độ lệch chuẩn mẫu).
+Kiểm định Wilcoxon signed-rank ghép cặp theo seed, TPE (Bayesian) vs Random Search:
+  Số cặp seed chung: 10
+  Score tốt nhất  : tpe=0.5859, random=0.5826, median(diff)=+0.0024, W=5.000, p=0.0195 -> khác biệt CÓ ý nghĩa (p<0.05)
+  % trial khả thi : tpe=0.9889, random=1.0000, median(diff)=+0.0000, W=0.000, p=0.5000 -> CHƯA đủ bằng chứng khác biệt
+  trial đạt best  : tpe=10.9000, random=10.3000, median(diff)=+0.5000, W=19.000, p=0.7422 -> CHƯA đủ bằng chứng khác biệt
+  Lưu ý: kiểm định hai phía, ghép cặp theo seed; p-value là phân tích thăm dò, không chứng minh một phương pháp tốt hơn trên mọi dataset.
+
+--- GIẢI THÍCH NGHIỆM (gộp tất cả phương pháp) ---
+Đã đánh giá 378 cấu hình, 376 khả thi (99%) với ngưỡng latency <= 20.0 ms/mẫu.
+NGHIỆM: n_estimators=249, max_depth=20, min_samples_split=3
+  F1-macro_CV (mục tiêu) = 0.5896 ± 0.0186 | Accuracy = 0.8543 | F1-macro = 0.5896 | Balanced-Acc = 0.5734 | latency = 13.60 ms/mẫu
+1) Vì sao nghiệm này tốt?
+   - Có F1-macro_CV cao nhất trong số các cấu hình THỎA ràng buộc latency (cấu hình vi phạm không bao giờ được chọn).
+   - Có 204 cấu hình nằm trong ±1 độ lệch chuẩn CV của nghiệm -> khác biệt nhỏ hơn nhiễu CV; nếu cần nhanh hơn, có thể chọn cấu hình nhanh nhất trong nhóm này:
+     n=50, d=16, s=2 -> f1_macro=0.5808, lat=2.87 ms
+2) Ràng buộc nào active?
+   - Latency: KHÔNG active (slack = 6.40 ms = 32% ngưỡng).
+     Ràng buộc đã loại 1% cấu hình đã thử, nhưng KHÔNG binding: không cấu hình vi phạm nào có F1-macro_CV cao hơn nghiệm -> bỏ ràng buộc cũng không cho nghiệm tốt hơn (trong các điểm đã thử).
+   - Không có cận miền nào active (nghiệm nằm bên trong miền tìm kiếm).
+   - Ngân sách B: luôn active (dừng khi đủ B lần đánh giá).
+
+--- SO VỚI BASELINE KHÔNG TỐI ƯU: RandomForest mặc định (n=100, max_depth=None, s=2) ---
+(Tham chiếu: đoán toàn bộ là lớp đa số -> Accuracy = 0.8468, F1-macro ≈ 0.4585, Balanced-Acc = 0.5000)
+Baseline : Accuracy=0.8462, F1-macro=0.5660, Balanced-Acc=0.5569
+Baseline : F1-macro_CV=0.5660 ± 0.0194, latency=3.40 ms, khả thi
+Tối ưu   : F1-macro_CV=0.5896 ± 0.0186, latency=13.60 ms
+=> Chênh f1_macro +0.0236 (so với std CV ≈ 0.019); latency CHẬM hơn x4.0 (đổi tốc độ lấy chất lượng)
+
+Đã lưu hình: results/full/seer_convergence.png, _tradeoff.png, _search_space.png, _boxplot.png

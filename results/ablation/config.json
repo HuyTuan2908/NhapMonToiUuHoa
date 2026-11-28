@@ -1,0 +1,41 @@
+{
+  "config": {
+    "command": "ablation",
+    "latency_ms": 20.0,
+    "n_range": null,
+    "dataset": "seer",
+    "metric": "f1_macro",
+    "budget": 12,
+    "seeds": 10,
+    "out": "results\\ablation",
+    "func": null
+  },
+  "space": {
+    "n_estimators": [
+      50,
+      300
+    ],
+    "max_depth": [
+      3,
+      30
+    ],
+    "min_samples_split": [
+      2,
+      20
+    ]
+  },
+  "environment": {
+    "python": "3.13.2",
+    "sklearn": "1.9.1",
+    "numpy": "2.2.3",
+    "scipy": "1.15.1",
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.0",
+    "optuna": "5.1.0",
+    "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu_count": 12,
+    "objective": "f1_macro"
+  },
+  "total_seconds": 729.5982781
+}

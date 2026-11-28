@@ -1,0 +1,9 @@
+numpy
+scikit-learn>=1.2
+matplotlib
+pandas
+scipy
+streamlit>=1.30
+# tùy chọn:
+# optuna>=3.0
+# jupyter
